@@ -27,7 +27,64 @@ class MainController extends Controller
         ]);
     }
 
-    public function gerarExercicios(Request $request)
+    private function gerarExercicio(int $index, array $operacoes, int $min, int $max): array
+    {
+        $operacao = $operacoes[array_rand($operacoes)];
+
+        $numero1 = rand($min, $max);
+        $numero2 = rand($min, $max);
+
+        $exercicio = '';
+        $solucao = '';
+
+        switch ($operacao) {
+            case 'sum':
+                $exercicio = "$numero1 + $numero2 =";
+                $solucao = $numero1 + $numero2;
+
+                break;
+            case 'subtraction':
+                $exercicio = "$numero1 - $numero2 =";
+                $solucao = $numero1 - $numero2;
+
+                break;
+            case 'multiplication':
+                $exercicio = "$numero1 x $numero2 =";
+                $solucao = $numero1 * $numero2;
+
+                break;
+
+            case 'division':
+                if ($numero2 == 0) {
+                    $numero2 = 1;
+                }
+
+                $exercicio = "$numero1 : $numero2 =";
+                $solucao = $numero1 / $numero2;
+
+                break;
+        }
+
+        if (is_float($solucao)) {
+            round($solucao, 2);
+        }
+
+        return [
+            'operacao' => $operacao,
+            'exercicio_numero' => $index,
+            'exercicio' => $exercicio,
+            'solucao' => $exercicio . ' ' . $solucao,
+        ];
+    }
+
+    private function gravarExerciciosSessao(array $exercicios): void
+    {
+        session([
+            'exercicios' => $exercicios
+        ]);
+    }
+
+    public function gerarExercicios(Request $request): View
     {
         $this->validarData($request);
 
@@ -54,61 +111,38 @@ class MainController extends Controller
         $exercicios = [];
 
         for ($i = 1; $i <= $numeroExercicios; $i++) {
-
-            $operacao = $operacoes[array_rand($operacoes)];
-
-            $numero1 = rand($min, $max);
-            $numero2 = rand($min, $max);
-
-            $exercicio = '';
-            $solucao = '';
-
-            switch ($operacao) {
-                case 'sum':
-                    $exercicio = "$numero1 + $numero2 =";
-                    $solucao = $numero1 + $numero2;
-
-                    break;
-                case 'subtraction':
-                    $exercicio = "$numero1 - $numero2 =";
-                    $solucao = $numero1 - $numero2;
-
-                    break;
-                case 'multiplication':
-                    $exercicio = "$numero1 x $numero2 =";
-                    $solucao = $numero1 * $numero2;
-
-                    break;
-
-                case 'division':
-                    if ($numero2 == 0) {
-                        $numero2 = 1;
-                    }
-
-                    $exercicio = "$numero1 : $numero2 =";
-                    $solucao = $numero1 / $numero2;
-
-                    break;
-            }
-
-            if (is_float($solucao)) {
-                round($solucao, 2);
-            }
-
-            $exercicios[] = [
-                'operacao' => $operacao,
-                'exercicio_numero' => $i,
-                'exercicio' => $exercicio,
-                'solucao' => $exercicio . ' ' . $solucao,
-            ];
+            $exercicios[] = $this->gerarExercicio($i, $operacoes, $min, $max);
         }
 
-        dd($exercicios);
+        $this->gravarExerciciosSessao($exercicios);
+
+        return view('operacoes', [
+            'exercicios' => $exercicios
+        ]);
     }
 
     public function imprimirExercicios()
     {
-        //
+        if (!session()->has('exercicios')) {
+            return redirect()->route('index');
+        }
+
+        $exercicios = session('exercicios');
+
+        echo '<pre>';
+        echo '<h1> Exercícios de Matemática (' . env('APP_NAME') . ')</h1>';
+        echo '<hr />';
+
+        foreach ($exercicios as $exercicio) {
+            echo '<h2> <small> ' . str_pad($exercicio['exercicio_numero'], 2, '0', STR_PAD_LEFT) . ' >> </small> ' . $exercicio['exercicio'] . ' </h2>';
+        }
+
+        echo '<hr />';
+        echo '<small>Soluções</small><br />';
+
+        foreach ($exercicios as $exercicio) {
+            echo '<small> ' . str_pad($exercicio['exercicio_numero'], 2, '0', STR_PAD_LEFT) . ' >> ' . $exercicio['exercicio'] . ' ' . $exercicio['solucao'] . '</small></br>';
+        }
     }
 
     public function exportarExercicios()

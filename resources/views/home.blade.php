@@ -11,7 +11,7 @@
     </h3>
 
     <!-- form -->
-    <form action="{{ route('exercicios.gerarExercicios') }}" method="post">
+    <form action="{{ route('exercicios.gerar') }}" method="post">
         @csrf
         <div class="container border border-primary rounded-3 p-5">
 
