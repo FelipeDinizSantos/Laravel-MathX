@@ -71,7 +71,7 @@ class MainController extends Controller
 
         return [
             'operacao' => $operacao,
-            'exercicio_numero' => $index,
+            'exercicio_numero' => str_pad($index, 2, '0', STR_PAD_LEFT),
             'exercicio' => $exercicio,
             'solucao' => $exercicio . ' ' . $solucao,
         ];
@@ -134,19 +134,40 @@ class MainController extends Controller
         echo '<hr />';
 
         foreach ($exercicios as $exercicio) {
-            echo '<h2> <small> ' . str_pad($exercicio['exercicio_numero'], 2, '0', STR_PAD_LEFT) . ' >> </small> ' . $exercicio['exercicio'] . ' </h2>';
+            echo '<h2> <small> ' . $exercicio['exercicio_numero'] . ' >> </small> ' . $exercicio['exercicio'] . ' </h2>';
         }
 
         echo '<hr />';
         echo '<small>Soluções</small><br />';
 
         foreach ($exercicios as $exercicio) {
-            echo '<small> ' . str_pad($exercicio['exercicio_numero'], 2, '0', STR_PAD_LEFT) . ' >> ' . $exercicio['exercicio'] . ' ' . $exercicio['solucao'] . '</small></br>';
+            echo '<small> ' . $exercicio['exercicio_numero'] . ' >> ' . $exercicio['exercicio'] . ' ' . $exercicio['solucao'] . '</small></br>';
         }
     }
 
     public function exportarExercicios()
     {
-        // 
+        if (!session()->has('exercicios')) {
+            return redirect()->route('index');
+        }
+
+        $exercicios = session('exercicios');
+
+        $filename = 'exercicios_' . env('APP_NAME') . '_' . date('YmdHis') . '.txt';
+        $content = '';
+
+        foreach ($exercicios as $exercicio) {
+            $content .= $exercicio['exercicio_numero'] . ' > ' . $exercicio['exercicio'] .  "\n";
+        }
+
+        $content .= "\n";
+        $content .= 'Soluções' . "\n" . str_repeat('-', 20) . "\n";
+        foreach ($exercicios as $exercicio) {
+            $content .= $exercicio['exercicio_numero'] . ' > ' . $exercicio['solucao'] . "\n";
+        }
+
+        return response($content)
+            ->header('Content-Type', 'text/plain')
+            ->header('Content-Disposition', 'attechment; filename= "' . $filename . '"');
     }
 }
